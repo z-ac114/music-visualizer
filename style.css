@@ -1,0 +1,67 @@
+* { box-sizing: border-box; margin: 0; }
+
+body {
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    background: #ffb2b2bd;
+    justify-content: center;
+    gap: 24px;
+}
+
+#canvas {
+    align-self: center;
+    border: 1px solid #03497b;
+}
+
+#audio {
+    width: min(800px, 90vw);
+    filter: invert(1) hue-rotate(180deg); /* crude dark-mode hack for controls */
+    accent-color: #7fc7fa;
+}
+
+#file {
+    display: none;
+}
+
+h1, h3 {
+    color: #03497b;
+    font-family: "Courier New", Courier, monospace;
+}
+
+label[for="file"] {
+    padding: 12px 28px;
+    color: #03497b;
+    cursor: pointer;
+    letter-spacing: 0.05em;
+    font-size: 0.8rem;
+    border: 1px solid #03365b;
+}
+
+.selector {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+}
+
+.selector button {
+    padding: 8px 14px;
+    border: 1px solid #03365b;
+    border-radius: 50%;
+    background: transparent;
+    color: #03497b;
+    font: 16px "Courier New", Courier, monospace;
+    cursor: pointer;
+}
+.selector button:hover { background: #03497b; color: #fff; }
+.selector button:focus-visible { outline: 2px solid #03497b; outline-offset: 2px; }
+
+#trackTitle {
+    color: #03497b;
+    font: 16px "Courier New", Courier, monospace;
+    letter-spacing: .14em;
+    text-transform: uppercase;
+    min-width: 240px;
+    text-align: center;
+}

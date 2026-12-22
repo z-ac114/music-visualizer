@@ -1,0 +1,91 @@
+// partly tutorial from ai and my code
+const file = document.getElementById("file");
+const audio = document.getElementById("audio");
+const canvas = document.getElementById("canvas");
+const ctx = canvas.getContext("2d");
+const titleEl = document.getElementById("trackTitle");
+
+const tracks = [
+    { src: "origami.mp3", title: "Origami", bpm: 130, beatsPerBar: 4, beatUnit: 4 },
+];
+
+let currentTrack = null;
+let currentIndex = -1;
+
+function loadTrack(index) {
+    const track = tracks[index];
+    if (!track) return;
+
+    // Don't leak the previous blob URL if an uploaded file was playing
+    const oldSrc = audio.src;
+    audio.src = track.src;
+    if (oldSrc.startsWith("blob:")) URL.revokeObjectURL(oldSrc);
+
+    currentTrack = track;
+    currentIndex = index;
+    titleEl.textContent = track.title;
+
+    audio.play().catch((err) => {
+        console.warn("Playback blocked:", err);
+    });
+}
+
+function selectTrack(delta) {
+    if (!tracks.length) return;
+
+    const n = tracks.length;
+    // If an uploaded file is active (currentIndex === -1), enter at the edge
+    const base = currentIndex < 0 ? (delta > 0 ? -1 : 0) : currentIndex;
+    const next = ((base + delta) % n + n) % n;
+
+    loadTrack(next);
+}
+
+document.getElementById("prev").addEventListener("click", () => selectTrack(-1));
+document.getElementById("next").addEventListener("click", () => selectTrack(1));
+
+file.onchange = () => {
+    if (!file.files.length) return;
+
+    const oldSrc = audio.src;
+    audio.src = URL.createObjectURL(file.files[0]);
+    if (oldSrc.startsWith("blob:")) URL.revokeObjectURL(oldSrc);
+
+    currentTrack = null;
+    currentIndex = -1;
+    titleEl.textContent = file.files[0].name
+        .replace(/\.[^.]+$/, "")
+        .replace(/_/g, " ")
+        .toUpperCase();
+    audio.play().catch(() => {});
+};
+
+let audioCtx;
+let analyzer;
+let data;
+
+audio.onplay = () => { // upon playing the song
+    if (!audioCtx) { // make sure everything is only initialized once
+        audioCtx = new AudioContext();
+        const source = audioCtx.createMediaElementSource(audio);
+        analyzer = audioCtx.createAnalyser();
+        source.connect(analyzer);
+        analyzer.connect(audioCtx.destination);
+        analyzer.fftSize = 128;
+        data = new Uint8Array(analyzer.frequencyBinCount);
+        draw();
+    }
+    audioCtx.resume();
+
+    function draw() {
+        analyzer.getByteFrequencyData(data);
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        const barWidth = canvas.width / data.length;
+        ctx.fillStyle = "#7fc7fa";
+        for (let i = 0; i < data.length; i++) {
+            const height = (data[i] / 255) * canvas.height;
+            ctx.fillRect(i * barWidth, canvas.height - height, barWidth - 1, height);
+        }
+        requestAnimationFrame(draw);
+    }
+};
