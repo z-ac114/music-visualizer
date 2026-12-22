@@ -1,40 +1,36 @@
-// partly tutorial from ai and my code
+// a combination of advent tutorial, ai tutorial and my code
 const file = document.getElementById("file");
 const audio = document.getElementById("audio");
-const canvas = document.getElementById("canvas");
+const canvas = document.getElementById("spectrum");
 const ctx = canvas.getContext("2d");
 const titleEl = document.getElementById("trackTitle");
 
 const tracks = [
-    { src: "origami.mp3", title: "Origami", bpm: 130, beatsPerBar: 4, beatUnit: 4 },
+    { src: "tekit.mp3",   title: "Tek It",  cover: "tekit.jpg",   bpm: 147, beatsPerBar: 4, beatUnit: 4 },
+    { src: "origami.mp3", title: "Origami", cover: "origami.jpg", bpm: 130, beatsPerBar: 4, beatUnit: 4 },
 ];
 
 let currentTrack = null;
 let currentIndex = -1;
 
-function loadTrack(index) {
+function loadTrack(index, autoplay = true) {
     const track = tracks[index];
     if (!track) return;
-
-    // Don't leak the previous blob URL if an uploaded file was playing
     const oldSrc = audio.src;
     audio.src = track.src;
     if (oldSrc.startsWith("blob:")) URL.revokeObjectURL(oldSrc);
-
     currentTrack = track;
     currentIndex = index;
     titleEl.textContent = track.title;
-
-    audio.play().catch((err) => {
-        console.warn("Playback blocked:", err);
-    });
+    setCover(track.cover);
+    if (autoplay) {
+        audio.play().catch((err) => console.warn("Playback blocked:", err));
+    }
 }
-
 function selectTrack(delta) {
     if (!tracks.length) return;
 
     const n = tracks.length;
-    // If an uploaded file is active (currentIndex === -1), enter at the edge
     const base = currentIndex < 0 ? (delta > 0 ? -1 : 0) : currentIndex;
     const next = ((base + delta) % n + n) % n;
 
@@ -43,7 +39,18 @@ function selectTrack(delta) {
 
 document.getElementById("prev").addEventListener("click", () => selectTrack(-1));
 document.getElementById("next").addEventListener("click", () => selectTrack(1));
+const cover = document.getElementById("cover");
+loadTrack(0, false);
+function setCover(src) {
+    if (src) {
+        cover.src = src;
+        cover.hidden = false;
+    } else {
+        cover.removeAttribute("src");
+    }
+}
 
+cover.onerror = () => cover.removeAttribute("src");
 file.onchange = () => {
     if (!file.files.length) return;
 
@@ -57,6 +64,7 @@ file.onchange = () => {
         .replace(/\.[^.]+$/, "")
         .replace(/_/g, " ")
         .toUpperCase();
+        setCover(null);
     audio.play().catch(() => {});
 };
 
@@ -64,8 +72,8 @@ let audioCtx;
 let analyzer;
 let data;
 
-audio.onplay = () => { // upon playing the song
-    if (!audioCtx) { // make sure everything is only initialized once
+audio.onplay = () => {
+    if (!audioCtx) {
         audioCtx = new AudioContext();
         const source = audioCtx.createMediaElementSource(audio);
         analyzer = audioCtx.createAnalyser();

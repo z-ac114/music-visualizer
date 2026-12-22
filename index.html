@@ -9,18 +9,49 @@
 <body>
     <h1>Audio Visualizer</h1>
     <h3>by @zook</h3>
+    <main class="stage">
+        <section class="art-card">
+            <img id="cover" class="cover" alt="Album cover">
+            <div class="art-title" id="trackTitle">NO TRACK LOADED</div>
+        </section>
 
-    <label for="file">Upload your own track!</label>
-    <input type="file" id="file" accept="audio/*">
-    <audio id="audio" controls></audio>
+        <section class="panel area-gauge">
+            <div class="panel-label"><span class="square"></span> BAR <span class="hl">BEAT</span></div>
+            <canvas id="gauge" width="400" height="180"></canvas>
+        </section>
 
+        <section class="panel area-wave">
+            <div class="panel-label">WAVEFORM <span class="hl">LOUDNESS</span> <span class="bang">!</span></div>
+            <canvas id="waveform" width="400" height="60"></canvas>
+            <canvas id="loudness" width="400" height="56"></canvas>
+        </section>
+
+        <section class="panel area-spectrum">
+            <div class="panel-label">SPECTRUM</div>
+            <canvas id="spectrum" width="600" height="220"></canvas>
+        </section>
+
+        <section class="panel area-score">
+            <div class="panel-label">SCORE</div>
+            <canvas id="score" width="400" height="80"></canvas>
+        </section>
+
+        <section class="panel area-vector">
+            <div class="panel-label">VECTOR</div>
+            <canvas id="vector" width="400" height="90"></canvas>
+        </section>
+    </main>
+
+    <div class="transport">
     <div class="selector">
-        <button type="button" id="prev" aria-label="Previous track">←</button>
-        <div id="trackTitle">NO TRACK LOADED</div>
-        <button type="button" id="next" aria-label="Next track">→</button>
+        <button type="button" id="prev" aria-label="Previous track">&lt;</button>
+        <span id="selectorTitle">TEK IT</span>
+        <button type="button" id="next" aria-label="Next track">&gt;</button>
     </div>
-
-    <canvas id="canvas" width="800" height="300"></canvas>
+        <audio id="audio" controls></audio>
+        <input type="file" id="file" accept="audio/*">
+        <label for="file">Upload your own track!</label>
+    </div>
 
     <script src="script.js"></script>
 </body>
