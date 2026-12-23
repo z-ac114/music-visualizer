@@ -21,7 +21,7 @@ const loudHistory = new Float32Array(HISTORY);
 
 const tracks = [
     { src: "tekit.mp3",   title: "Tek It",  cover: "tekit.jpg",   bpm: 147, beatsPerBar: 4, beatUnit: 4 },
-    { src: "origami.mp3", title: "Origami", cover: "origami.jpg", bpm: 130, beatsPerBar: 4, beatUnit: 4, offset: 14.769},
+    { src: "origami.mp3", title: "Origami", cover: "origami.jpg", bpm: 130, beatsPerBar: 4, beatUnit: 4, offset: 12.92},
     { src: "hotelroom.mp3", title: "Hotel Room", cover: "hotelroom.jpg", bpm: 164, beatsPerBar: 4, beatUnit: 4, offset: 1.684},
     { src: "notion.mp3", title: "Notion", cover: "notion.jpg", bpm: 160, beatsPerBar: 4, beatUnit: 4, offset: 12.608},
 ];
