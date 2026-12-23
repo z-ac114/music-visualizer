@@ -173,3 +173,12 @@ label[for="file"]:hover { background: var(--blue); color: #fff; }
     .art-card { height: 400px; }
     .transport { flex-direction: column; align-items: stretch; }
 }
+
+#offsetNote {
+    color: var(--muted);
+    font-size: 9px;
+    letter-spacing: .08em;
+    text-transform: uppercase;
+    text-align: center;
+    margin-top: 4px;
+}

@@ -21,8 +21,9 @@ const loudHistory = new Float32Array(HISTORY);
 
 const tracks = [
     { src: "tekit.mp3",   title: "Tek It",  cover: "tekit.jpg",   bpm: 147, beatsPerBar: 4, beatUnit: 4 },
-    { src: "origami.mp3", title: "Origami", cover: "origami.jpg", bpm: 130, beatsPerBar: 4, beatUnit: 4 },
-    { src: "hotelroom.mp3", title: "Hotel Room", cover: "hotelroom.jpg", bpm: 164, beatsPerBar: 4, beatUnit: 4, offset: 1.684 },
+    { src: "origami.mp3", title: "Origami", cover: "origami.jpg", bpm: 130, beatsPerBar: 4, beatUnit: 4, offset: 14.769},
+    { src: "hotelroom.mp3", title: "Hotel Room", cover: "hotelroom.jpg", bpm: 164, beatsPerBar: 4, beatUnit: 4, offset: 1.684},
+    { src: "notion.mp3", title: "Notion", cover: "notion.jpg", bpm: 160, beatsPerBar: 4, beatUnit: 4, offset: 12.608},
 ];
 
 let currentTrack = null;
@@ -189,12 +190,18 @@ function drawGauge() {
     const SWEEP = Math.PI * 2;
 
     g.clearRect(0, 0, W, H);
-
     const offset = currentTrack.offset || 0;
     const elapsed = Math.max(0, audio.currentTime - offset);
     const beats = elapsed * (currentTrack.bpm / 60);
     const bar = Math.floor(beats / currentTrack.beatsPerBar) + 1;
     const phase = (beats % currentTrack.beatsPerBar) / currentTrack.beatsPerBar;
+    const synced = audio.currentTime >= offset;
+    g.globalAlpha = synced ? 1 : 0.35;
+    if (offset) {
+        offsetNote.textContent = synced
+            ? "BACK ON TRACK"
+            : `SYNCING · DOWNBEAT IN ${(offset - audio.currentTime).toFixed(1)}S`;
+    }
 
     g.strokeStyle = "#c9c7c0";
     g.lineWidth = 1.5;
@@ -233,7 +240,8 @@ function drawGauge() {
     g.font = "bold 28px 'Courier New', monospace";
     g.textAlign = "center";
     g.textBaseline = "middle";
-    g.fillText(String(bar), cx, cy + 1);
+    g.fillText(synced ? String(bar) : (offset - audio.currentTime).toFixed(1), cx, cy + 1);
+    g.globalAlpha = 1;
 }
 
 function drawWaveform() {
