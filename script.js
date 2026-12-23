@@ -1,4 +1,3 @@
-// a combination of advent tutorial, ai tutorial and my code
 const file = document.getElementById("file");
 const audio = document.getElementById("audio");
 const canvas = document.getElementById("spectrum");
@@ -14,8 +13,8 @@ const waveCanvas = document.getElementById("waveform");
 const waveCtx = waveCanvas.getContext("2d");
 const loudCanvas = document.getElementById("loudness");
 const loudCtx = loudCanvas.getContext("2d");
-const vectorCanvas = document.getElementById("vector");
-const vectorCtx = vectorCanvas.getContext("2d");
+const scopeCanvas = document.getElementById("scope");
+const scopeCtx = scopeCanvas.getContext("2d");
 
 const HISTORY = 64;
 const loudHistory = new Float32Array(HISTORY);
@@ -23,7 +22,7 @@ const loudHistory = new Float32Array(HISTORY);
 const tracks = [
     { src: "tekit.mp3",   title: "Tek It",  cover: "tekit.jpg",   bpm: 147, beatsPerBar: 4, beatUnit: 4 },
     { src: "origami.mp3", title: "Origami", cover: "origami.jpg", bpm: 130, beatsPerBar: 4, beatUnit: 4 },
-    { src: "hotelroom.mp3", title: "Hotel Room", cover: "hotelroom.jpg", bpm: 164, beatsPerBar: 4, beatUnit: 4, offset: 1.684},
+    { src: "hotelroom.mp3", title: "Hotel Room", cover: "hotelroom.jpg", bpm: 164, beatsPerBar: 4, beatUnit: 4, offset: 1.684 },
 ];
 
 let currentTrack = null;
@@ -91,7 +90,7 @@ file.onchange = () => {
         .replace(/_/g, " ")
         .toUpperCase();
     updateUI(name, null);
-    file.value = ""; // lets you re-select the same file later
+    file.value = "";
     audio.play().catch(() => {});
 };
 
@@ -103,39 +102,44 @@ const BARS = 32;
 const smooth = new Float32Array(BARS);
 const peaks = new Float32Array(BARS);
 
-
 audio.onplay = () => {
     if (!audioCtx) {
         audioCtx = new AudioContext();
         const source = audioCtx.createMediaElementSource(audio);
         analyzer = audioCtx.createAnalyser();
         source.connect(analyzer);
-        time = new Uint8Array(analyzer.fftSize);
         analyzer.connect(audioCtx.destination);
         analyzer.fftSize = 256;
         data = new Uint8Array(analyzer.frequencyBinCount);
+        time = new Uint8Array(analyzer.fftSize);
         draw();
     }
     audioCtx.resume();
 
-        function draw() {
+    function draw() {
         analyzer.getByteFrequencyData(data);
         analyzer.getByteTimeDomainData(time);
         const W = canvas.width, H = canvas.height;
         ctx.clearRect(0, 0, W, H);
 
-        ctx.strokeStyle = "rgba(0, 0, 0, 0.07)";
-        ctx.lineWidth = 1;
+        ctx.strokeStyle = "rgba(0, 0, 0, 0.14)";
+        ctx.lineWidth = 1.5;
         for (let y = H / 4; y < H; y += H / 4) {
             ctx.beginPath();
             ctx.moveTo(0, y + 0.5);
             ctx.lineTo(W, y + 0.5);
             ctx.stroke();
         }
+        for (let x = W / 4; x < W; x += W / 4) {
+            ctx.beginPath();
+            ctx.moveTo(x + 0.5, 0);
+            ctx.lineTo(x + 0.5, H);
+            ctx.stroke();
+        }
 
         const slot = W / BARS;
-        const barW = slot * 0.35; 
-        const usable = H - 12;     
+        const barW = slot * 0.75;
+        const usable = H - 12;
 
         for (let i = 0; i < BARS; i++) {
             const start = Math.floor(i * data.length / BARS);
@@ -145,7 +149,6 @@ audio.onplay = () => {
             const v = (sum / (end - start)) / 255;
 
             smooth[i] += (v - smooth[i]) * 0.35;
-
             peaks[i] = Math.max(smooth[i], peaks[i] - 0.012);
 
             const h = smooth[i] * usable;
@@ -153,26 +156,35 @@ audio.onplay = () => {
 
             ctx.fillStyle = "#ff90c0e2";
             ctx.fillRect(x, H - h, barW, h);
-
-            ctx.fillStyle = "rgba(59, 130, 196, 0.8)";
-            ctx.beginPath();
-            ctx.arc(x + barW / 2, H - peaks[i] * usable - 5, 2, 0, Math.PI * 2);
-            ctx.fill();
         }
+
+        const curve = new Float32Array(BARS);
+        for (let i = 0; i < BARS; i++) {
+            const a = peaks[Math.max(0, i - 1)];
+            const b = peaks[i];
+            const c = peaks[Math.min(BARS - 1, i + 1)];
+            curve[i] = (a + 2 * b + c) / 4;
+        }
+        ctx.fillStyle = "#3b82c4";
+        for (let i = 0; i < BARS; i++) {
+            const x = i * slot + (slot - barW) / 2;
+            ctx.fillRect(x + barW / 2 - 1, H - curve[i] * usable - 6, 2, 2);
+        }
+
         if (currentTrack) {
             drawGauge();
         }
         drawWaveform();
         drawLoudness();
-        drawVector();
-       requestAnimationFrame(draw);
+        drawScope();
+        requestAnimationFrame(draw);
     }
 };
 
 function drawGauge() {
     const W = gaugeCanvas.width, H = gaugeCanvas.height;
     const cx = W / 2, cy = H / 2;
-    const r = Math.min(W, H) * 0.4; 
+    const r = Math.min(W, H) * 0.4;
     const start = -Math.PI / 2;
     const SWEEP = Math.PI * 2;
 
@@ -184,89 +196,84 @@ function drawGauge() {
     const bar = Math.floor(beats / currentTrack.beatsPerBar) + 1;
     const phase = (beats % currentTrack.beatsPerBar) / currentTrack.beatsPerBar;
 
-    // 1. Faint dashed outer ring + solid inner ring
     g.strokeStyle = "#c9c7c0";
-    g.lineWidth = 1;
+    g.lineWidth = 1.5;
     g.setLineDash([3, 4]);
-    g.beginPath(); g.arc(cx, cy, r, 0, Math.PI * 2); g.stroke();
+    g.beginPath(); g.arc(cx, cy, r, 0, SWEEP); g.stroke();
     g.setLineDash([]);
-    g.beginPath(); g.arc(cx, cy, r - 18, 0, Math.PI * 2); g.stroke();
+    g.beginPath(); g.arc(cx, cy, r - 18, 0, SWEEP); g.stroke();
 
-    // 2. Blue arc that fills through the current bar
     g.strokeStyle = "#3b82c4";
-    g.lineWidth = 3;
+    g.lineWidth = 3.5;
     g.beginPath();
     g.arc(cx, cy, r - 9, start, start + SWEEP * Math.max(0.03, phase));
     g.stroke();
 
-    // 3. Beat ticks around the dial (one per beat in the bar)
     const beatIndex = Math.floor(beats % currentTrack.beatsPerBar);
     for (let i = 0; i < currentTrack.beatsPerBar; i++) {
         const a = start + (i / currentTrack.beatsPerBar) * SWEEP;
         const inner = i === beatIndex ? r - 26 : r - 20;
         g.strokeStyle = i === beatIndex ? "#03497b" : "#c9c7c0";
-        g.lineWidth = i === beatIndex ? 2 : 1;
+        g.lineWidth = i === beatIndex ? 2.5 : 1.5;
         g.beginPath();
         g.moveTo(cx + Math.cos(a) * inner, cy + Math.sin(a) * inner);
         g.lineTo(cx + Math.cos(a) * (r - 11), cy + Math.sin(a) * (r - 11));
         g.stroke();
     }
 
-    // 4. Rotating hand (starts outside the number so it never crosses the digits)
     const angle = start + phase * SWEEP;
     g.strokeStyle = "#1b1b1b";
-    g.lineWidth = 1.5;
+    g.lineWidth = 2;
     g.beginPath();
     g.moveTo(cx + Math.cos(angle) * (r * 0.35), cy + Math.sin(angle) * (r * 0.35));
     g.lineTo(cx + Math.cos(angle) * (r - 4), cy + Math.sin(angle) * (r - 4));
     g.stroke();
 
-    // 5. Bar number in the center
     g.fillStyle = "#1b1b1b";
+    g.font = "bold 28px 'Courier New', monospace";
     g.textAlign = "center";
     g.textBaseline = "middle";
     g.fillText(String(bar), cx, cy + 1);
-    g.font = "bold 28px 'Courier New', monospace";
 }
 
 function drawWaveform() {
     const W = waveCanvas.width, H = waveCanvas.height;
     waveCtx.clearRect(0, 0, W, H);
 
-    waveCtx.strokeStyle = "rgba(0,0,0,.07)";
+    waveCtx.strokeStyle = "rgba(0,0,0,.14)";
+    waveCtx.lineWidth = 1;
     waveCtx.beginPath();
-    waveCtx.moveTo(0, H / 2 + .5);
-    waveCtx.lineTo(W, H / 2 + .5);
+    waveCtx.moveTo(0, H - 2.5);
+    waveCtx.lineTo(W, H - 2.5);
     waveCtx.stroke();
 
-    const step = Math.max(1, Math.floor(time.length / W));
+    const env = new Float32Array(W);
 
-    // Fine gray vertical sticks, one per sample
-    waveCtx.strokeStyle = "rgba(0,0,0,.22)";
-    waveCtx.lineWidth = 1;
-    for (let x = 0; x < W; x += 2) {
-        const v = ((time[x * step] ?? 128) - 128) / 128;
-        const h = Math.abs(v) * (H - 6) / 2;
-        waveCtx.beginPath();
-        waveCtx.moveTo(x + .5, H / 2 - h);
-        waveCtx.lineTo(x + .5, H / 2 + h);
-        waveCtx.stroke();
+    waveCtx.fillStyle = "rgba(0,0,0,.4)";
+    for (let x = 0; x < W; x++) {
+        const idx = Math.min(time.length - 1, Math.floor(x * (time.length - 1) / (W - 1)));
+        const v = Math.abs((time[idx] - 128) / 128);
+        const h = v * (H - 6);
+        waveCtx.fillRect(x, H - 2 - h, 1, h);
+        env[x] = h;
     }
 
-    // Blue line connecting the samples
     waveCtx.strokeStyle = "#3b82c4";
-    waveCtx.lineWidth = 1.4;
+    waveCtx.lineWidth = 2;
     waveCtx.beginPath();
-    for (let x = 0; x < W; x += 2) {
-        const v = ((time[x * step] ?? 128) - 128) / 128;
-        const y = H / 2 + v * (H - 8) / 2;
+    for (let x = 0; x < W; x++) {
+        let sum = 0, count = 0;
+        for (let k = Math.max(0, x - 6); k <= Math.min(W - 1, x + 6); k++) {
+            sum += env[k]; count++;
+        }
+        const y = H - 2 - (sum / count);
         x === 0 ? waveCtx.moveTo(x, y) : waveCtx.lineTo(x, y);
     }
     waveCtx.stroke();
 }
 
 function pushHistory(arr, value) {
-    arr.copyWithin(0, 1);  // shift every element one slot left
+    arr.copyWithin(0, 1);
     arr[arr.length - 1] = value;
 }
 
@@ -274,7 +281,6 @@ function drawLoudness() {
     const W = loudCanvas.width, H = loudCanvas.height;
     loudCtx.clearRect(0, 0, W, H);
 
-    // RMS = root mean square of the normalized samples
     let sum = 0;
     for (let i = 0; i < time.length; i++) {
         const v = (time[i] - 128) / 128;
@@ -284,14 +290,14 @@ function drawLoudness() {
     pushHistory(loudHistory, rms);
 
     const slot = W / HISTORY;
-    loudCtx.fillStyle = "rgba(0,0,0,.16)";
+    loudCtx.fillStyle = "rgba(0,0,0,.3)";
     for (let i = 0; i < HISTORY; i++) {
         const h = loudHistory[i] * (H - 6);
         loudCtx.fillRect(i * slot, H - h, Math.max(1, slot - 1), h);
     }
 
     loudCtx.strokeStyle = "#3b82c4";
-    loudCtx.lineWidth = 1.4;
+    loudCtx.lineWidth = 2;
     loudCtx.beginPath();
     for (let i = 0; i < HISTORY; i++) {
         const x = i * slot;
@@ -301,31 +307,44 @@ function drawLoudness() {
     loudCtx.stroke();
 }
 
-function drawVector() {
-    const W = vectorCanvas.width, H = vectorCanvas.height;
-    const cx = W / 2, cy = H / 2;
-    const r = Math.min(W, H) * 0.4;
+function drawScope() {
+    const W = scopeCanvas.width, H = scopeCanvas.height;
+    const mid = H / 2;
+    scopeCtx.clearRect(0, 0, W, H);
 
-    vectorCtx.clearRect(0, 0, W, H);
+    scopeCtx.strokeStyle = "rgba(0,0,0,.14)";
+    scopeCtx.lineWidth = 1;
+    scopeCtx.beginPath();
+    scopeCtx.moveTo(0, mid + .5);
+    scopeCtx.lineTo(W, mid + .5);
+    scopeCtx.stroke();
 
-    vectorCtx.strokeStyle = "#c9c7c0";
-    vectorCtx.lineWidth = 1;
-    vectorCtx.beginPath(); vectorCtx.arc(cx, cy, r, 0, Math.PI * 2); vectorCtx.stroke();
-    vectorCtx.beginPath();
-    vectorCtx.moveTo(cx - r - 6, cy); vectorCtx.lineTo(cx + r + 6, cy);
-    vectorCtx.moveTo(cx, cy - r - 4); vectorCtx.lineTo(cx, cy + r + 4);
-    vectorCtx.stroke();
+    const sampleAt = (x) => {
+        const idx = Math.min(time.length - 1, Math.floor(x * (time.length - 1) / (W - 1)));
+        return (time[idx] - 128) / 128;
+    };
 
-    vectorCtx.strokeStyle = "#03497b";
-    vectorCtx.lineWidth = 1;
-    vectorCtx.beginPath();
-    const offset = Math.floor(time.length / 4);
-    for (let i = 0; i < time.length - offset; i += 2) {
-        const x = cx + ((time[i] - 128) / 128) * r;
-        const y = cy + ((time[i + offset] - 128) / 128) * r;
-        i === 0 ? vectorCtx.moveTo(x, y) : vectorCtx.lineTo(x, y);
+    scopeCtx.strokeStyle = "rgba(0,0,0,.35)";
+    scopeCtx.lineWidth = 1;
+    scopeCtx.beginPath();
+    for (let x = 0; x < W; x++) {
+        const y = mid + sampleAt(x) * (H - 8) / 2;
+        x === 0 ? scopeCtx.moveTo(x, y) : scopeCtx.lineTo(x, y);
     }
-    vectorCtx.stroke();
+    scopeCtx.stroke();
+
+    scopeCtx.strokeStyle = "#3b82c4";
+    scopeCtx.lineWidth = 2;
+    scopeCtx.beginPath();
+    for (let x = 0; x < W; x++) {
+        let sum = 0, count = 0;
+        for (let k = Math.max(0, x - 5); k <= Math.min(W - 1, x + 5); k++) {
+            sum += sampleAt(k); count++;
+        }
+        const y = mid + (sum / count) * (H - 8) / 2;
+        x === 0 ? scopeCtx.moveTo(x, y) : scopeCtx.lineTo(x, y);
+    }
+    scopeCtx.stroke();
 }
 
 function disarmFirstInteraction() {
