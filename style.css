@@ -26,7 +26,7 @@ h1, h3 { color: var(--blue); text-align: center; }
 h1 { font-size: 22px; letter-spacing: .18em; text-transform: uppercase; font-weight: 400; }
 h3 { font-size: 11px; letter-spacing: .14em; font-weight: 400; margin-top: -8px; opacity: .75; }
 
-.selector { display: flex; gap: 8px; flex: none; }
+.selector { display: flex; gap: 8px; flex: none; align-items: center; }
 .selector button {
     padding: 6px 12px;
     border: 1px solid var(--blue);
@@ -38,6 +38,18 @@ h3 { font-size: 11px; letter-spacing: .14em; font-weight: 400; margin-top: -8px;
 }
 .selector button:hover { background: var(--blue); color: #fff; }
 .selector button:focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; }
+#selectorTitle {
+    color: var(--blue);
+    font: 12px "Courier New", Courier, monospace;
+    letter-spacing: .12em;
+    text-transform: uppercase;
+    white-space: nowrap;
+    min-width: 90px;
+    max-width: 220px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    text-align: center;
+}
 #audio { flex: 1; height: 36px; accent-color: var(--blue); }
 
 .stage {
@@ -46,15 +58,21 @@ h3 { font-size: 11px; letter-spacing: .14em; font-weight: 400; margin-top: -8px;
     grid-template-columns: 1.1fr 1fr;
     grid-template-areas:
         "art      gauge"
-        "wave     score"
-        "spectrum vector";
+        "wave     spectrum"
+        "vector   vector";
     gap: 12px;
 }
+.stage.no-gauge { grid-template-areas: "art art" "wave spectrum" "vector vector"; }
+
+.area-gauge    { grid-area: gauge; }
+.area-wave     { grid-area: wave; }
+.area-spectrum { grid-area: spectrum; color: var(--pink); }
+.area-vector   { grid-area: vector; }
 
 .art-card {
     grid-area: art;
     position: relative;
-    min-height: 160px;
+    height: 220px;
     border-radius: 12px;
     overflow: hidden;
     border: 1px solid var(--line);
@@ -64,9 +82,11 @@ h3 { font-size: 11px; letter-spacing: .14em; font-weight: 400; margin-top: -8px;
         linear-gradient(135deg, #1d2f40 0%, #0c141c 100%);
 }
 .cover {
+    position: absolute;
+    inset: 0;
     width: 100%;
     height: 100%;
-    object-fit: cover;   
+    object-fit: cover;
     display: block;
 }
 .art-card::after {      
@@ -110,14 +130,13 @@ h3 { font-size: 11px; letter-spacing: .14em; font-weight: 400; margin-top: -8px;
 }
 .panel-label .square { width: 7px; height: 7px; background: var(--blue); display: inline-block; }
 .panel-label .hl { color: var(--blue); }
-.panel-label .bang { margin-left: auto; color: var(--blue); }
 
 canvas { display: block; width: 100%; height: auto; }
-#waveform, #loudness, #score { margin-bottom: 6px; }
-#waveform:last-child, #loudness:last-child, #score:last-child { margin-bottom: 0; }
+#waveform, #loudness { margin-bottom: 6px; }
+#loudness:last-child { margin-bottom: 0; }
 
 .transport {
-    width: min(1100px, 92vw);
+    width: min(860px, 92vw);
     display: flex;
     align-items: center;
     gap: 12px;
@@ -145,9 +164,15 @@ label[for="file"]:hover { background: var(--blue); color: #fff; }
             "gauge"
             "wave"
             "spectrum"
-            "score"
             "vector";
     }
-    .art-card { min-height: 240px; }
+    .stage.no-gauge {
+        grid-template-areas:
+            "art"
+            "wave"
+            "spectrum"
+            "vector";
+    }
+    .art-card { height: 200px; }
     .transport { flex-direction: column; align-items: stretch; }
 }
